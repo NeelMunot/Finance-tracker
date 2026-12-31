@@ -1,5 +1,20 @@
 # Development Changelog
 
+## 2026-12-31
+- Implemented Phase 4 Slice 1 (Domain Model, Value Objects, and Financial Validation):
+  - Extracted shared financial enums to `lib/domain/common/financial_enums.dart` and re-exported them from `lib/data/database/converters/converters.dart` (no Drift schema or generated-file changes).
+  - Added typed domain exceptions in `lib/domain/transaction/transaction_exceptions.dart`.
+  - Added reproducible SIX Group ISO 4217 generator `tool/generate_iso4217_registry.dart` fetching `list-one.xml`, `list-two.doc`, and `list-three.xml`, and generated `lib/domain/transaction/iso4217_manifest.dart` (full 64-character SHA-256 hashes, source URLs, published dates, retrieval timestamp, generator version) and `lib/domain/transaction/iso4217_registry_data.dart` (155 active, 88 historical, 64 excluded; fail-closed verified historical minor-unit map with no implicit exponent-2 fallback; all 10 List Two funds, historic funds `CHC`/`ECV`, and 27 legacy unsupported-exponent codes excluded; `BGN` retained historically with withdrawal `2026-01` and minor unit exponent 2).
+  - Implemented canonical registry-controlled `Currency` and `Iso4217Registry` (`lib/domain/transaction/currency.dart`) with code-based value equality.
+  - Implemented `Money` (`lib/domain/transaction/money.dart`) with checked signed 64-bit arithmetic, overflow/underflow/`-minInt64` guards, currency mismatch protection, and `BigInt`-based decimal formatting.
+  - Implemented timezone-safe `TransactionDate` (`lib/domain/transaction/transaction_date.dart`) supporting years 1–9999, leap-year calendar validation, exact UTC-midnight serialization, half-open upper-bound helper, four-digit year formatting, and value equality.
+  - Added pure-Dart immutable domain models `Category`, `PaymentMethod` (no balance field per ADR-008), and `Transaction` (privacy-safe `toString`).
+  - Implemented `TransactionValidator` (`lib/domain/transaction/transaction_validation.dart`) with explicit `TransactionValidationOperation` (`create`, `update`) and `TransactionValidationContext` identity consistency, strict ADR-008 credit-card-only `TRANSFER` invariants, archived/soft-deleted historical reference rules, and active-vs-historical currency lifecycle rules.
+  - Implemented `TransactionQueryFilter` (`lib/domain/transaction/transaction_query.dart`) with typed `TransactionDateCursor`/`TransactionAmountCursor`, all four sort options, single-currency preconditions for amount sorting/ranges, dual-endpoint payment-method matching, automatic cursor reset in `copyWith`, and pure-domain matching/ordering helpers.
+  - Exported all new modules from `lib/domain/domain.dart`.
+  - Amended ADR-009 in `docs/decisions.md` and updated `docs/development-state.md`.
+  - Added 47 unit tests under `test/domain/transaction/`; full suite passing (85/85 tests).
+
 ## 2026-10-31
 - Implemented Phase 3 Slice 2 (Initial Database Schema Version 1):
   - Defined all 5 core Drift tables in `lib/data/database/tables/`: `Categories`, `CreditCards`, `PaymentMethods`, `Transactions`, and `Attachments`.

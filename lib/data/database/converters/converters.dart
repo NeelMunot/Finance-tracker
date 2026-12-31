@@ -1,7 +1,8 @@
 import 'package:drift/drift.dart';
 
-/// Type of category (income or expense).
-enum CategoryType { income, expense }
+import '../../../domain/common/financial_enums.dart';
+
+export '../../../domain/common/financial_enums.dart';
 
 /// Converter for [CategoryType] mapping to uppercase SQLite strings.
 class CategoryTypeConverter extends TypeConverter<CategoryType, String> {
@@ -20,9 +21,6 @@ class CategoryTypeConverter extends TypeConverter<CategoryType, String> {
     CategoryType.expense => 'EXPENSE',
   };
 }
-
-/// Kind of payment method label.
-enum PaymentMethodKind { cash, bank, creditCard, wallet, other }
 
 /// Converter for [PaymentMethodKind] mapping to uppercase SQLite strings.
 class PaymentMethodKindConverter
@@ -49,9 +47,6 @@ class PaymentMethodKindConverter
   };
 }
 
-/// Direction driver for transaction entries.
-enum TransactionType { income, expense, transfer }
-
 /// Converter for [TransactionType] mapping to uppercase SQLite strings.
 class TransactionTypeConverter extends TypeConverter<TransactionType, String> {
   const TransactionTypeConverter();
@@ -71,9 +66,6 @@ class TransactionTypeConverter extends TypeConverter<TransactionType, String> {
     TransactionType.transfer => 'TRANSFER',
   };
 }
-
-/// Audit/source indicator for transactions.
-enum TransactionSource { manual, aiReceipt, aiNaturalLanguage, csvImport }
 
 /// Converter for [TransactionSource] mapping to uppercase SQLite strings.
 class TransactionSourceConverter
@@ -98,9 +90,6 @@ class TransactionSourceConverter
   };
 }
 
-/// AI receipt processing status.
-enum AiProcessingStatus { notProcessed, pending, done, failed }
-
 /// Converter for [AiProcessingStatus] mapping to uppercase SQLite strings.
 class AiProcessingStatusConverter
     extends TypeConverter<AiProcessingStatus, String> {
@@ -123,9 +112,6 @@ class AiProcessingStatusConverter
     AiProcessingStatus.failed => 'FAILED',
   };
 }
-
-/// Synchronization status with Cloud Firestore.
-enum SyncStatus { pending, synced, conflict }
 
 /// Converter for [SyncStatus] mapping to lowercase SQLite strings.
 class SyncStatusConverter extends TypeConverter<SyncStatus, String> {

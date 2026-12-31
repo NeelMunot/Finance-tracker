@@ -1,1 +1,11 @@
-// Domain entities and business rules will be added in later phases.
+export 'category/category.dart';
+export 'common/financial_enums.dart';
+export 'payment_method/payment_method.dart';
+export 'transaction/currency.dart';
+export 'transaction/iso4217_manifest.dart';
+export 'transaction/money.dart';
+export 'transaction/transaction.dart';
+export 'transaction/transaction_date.dart';
+export 'transaction/transaction_exceptions.dart';
+export 'transaction/transaction_query.dart';
+export 'transaction/transaction_validation.dart';

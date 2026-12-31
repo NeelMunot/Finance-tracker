@@ -72,6 +72,16 @@ All monetary amounts are stored as signed 64-bit integers in minor currency unit
 Reason:
 Floating-point arithmetic on money produces rounding errors; this is a correctness requirement for a finance app, not a style preference.
 
+### Amendment (2026-12-31) — ISO 4217 Currency Provenance, Checked Arithmetic & Historical Lifecycle
+1. **Official SIX Authority & Provenance**: The offline ISO 4217 currency registry (`lib/domain/transaction/iso4217_registry_data.dart`) is generated reproducibly by `tool/generate_iso4217_registry.dart` from SIX Group's three official publications: List One (`list-one.xml`), List Two (`list-two.doc`), and List Three (`list-three.xml`). Full 64-character SHA-256 checksums, source URLs, published dates, retrieval timestamp, and generator version are recorded in `lib/domain/transaction/iso4217_manifest.dart`.
+2. **Exclusion Invariants**: Registered funds from List Two (e.g., `BOV`, `CHE`, `CHW`, `CLF`, `COU`, `MXV`, `USN`, `UYI`, `UYW`, `XAD`), precious metals (`XAU`, `XAG`, `XPT`, `XPD`), special/testing codes (`XTS`, `XXX`, `XDR`, `XUA`, `XSU`, `XBA`–`XBD`), historic funds/special codes (including `CHC` and `ECV`), and entries without a single verified numeric minor-unit exponent in `{0, 2, 3}` are excluded from transaction currencies. Active List One membership takes precedence when a code also appears historically in List Three (e.g., `EUR`, `TRY`, `PEN`, `RON`). Because SIX `list-three.xml` omits `<CcyMnrUnts>`, the generator uses an exhaustive, fail-closed verified map (`155` active, `88` historical, `64` excluded) and never defaults unclassified historical codes to exponent `2`.
+3. **Canonical Construction & Historical Currency Lifecycle**: `Currency` construction is restricted to registry-controlled factories (`Currency.fromActiveCode` and `Currency.fromStoredCode`) with value equality based on the canonical ISO code.
+   - New transactions must use an active currency from the current registry, even if backdated. Withdrawn currencies (e.g., `BGN` effective `2026-01` under SIX Amendment 180) are rejected with `WithdrawnCurrencyException`.
+   - Updating an existing transaction permits retaining its unchanged historical currency; replacing it with a withdrawn currency is rejected.
+   - Previously persisted historical transactions remain readable and formatted accurately using the bundled historical definitions.
+4. **Transaction Positivity vs. Checked Aggregate Arithmetic**: Persisted transaction amounts must be strictly positive (`amountMinorUnits > 0`). Aggregate `Money` calculations permit zero and negative results while enforcing signed 64-bit bounds (`-9,223,372,036,854,775,808` to `9,223,372,036,854,775,807`), throwing `MoneyOverflowException` on overflow, underflow, or `-minInt64`/`minInt64.abs()`, and `CurrencyMismatchException` on cross-currency operations or comparisons. Decimal formatting uses `BigInt` integer arithmetic only.
+5. **Single-Currency Query Constraints**: `TransactionQueryFilter` requires a single `currency` whenever sorting by amount (`amountAsc`, `amountDesc`) or specifying `minAmountMinorUnits`/`maxAmountMinorUnits`. Amount keyset cursors must match the filter currency.
+
 ## ADR-010 — ID and timestamp strategy
 Status: Accepted
 

@@ -1,9 +1,9 @@
 # Development State
 
-Last updated: 2026-10-31
+Last updated: 2026-12-31
 
 ## Current phase
-Phase 3 — Local Database: Complete (Slice 1 Encrypted Foundation & Slice 2 Schema/Entity Tables). Ready for review before proceeding to Phase 4 (Transactions).
+Phase 4 — Transactions: Slice 1 (Domain Model, Value Objects, and Financial Validation) implemented and awaiting review before proceeding to Slice 2.
 
 ## Completed
 - Product architecture baseline documented.
@@ -46,16 +46,25 @@ Phase 3 — Local Database: Complete (Slice 1 Encrypted Foundation & Slice 2 Sch
 - Explicit Drift `TypeConverter` implementations for all domain and sync enums storing exact uppercase strings (`INCOME`, `EXPENSE`, `CASH`, `BANK`, `CREDIT_CARD`, `WALLET`, `OTHER`, `TRANSFER`, `MANUAL`, `AI_RECEIPT`, `AI_NATURAL_LANGUAGE`, `CSV_IMPORT`, `NOT_PROCESSED`, `PENDING`, `DONE`, `FAILED`) and lowercase sync status (`pending`, `synced`, `conflict`), failing closed with `ArgumentError` on unknown values.
 - Schema v1 snapshot exported and checked into Git (`drift_schemas/drift_schema_v1.json`).
 - Comprehensive schema unit test suite implemented (`test/database/schema_v1_test.dart`) covering table structure, uniform metadata, archive indicators, enum serialization/deserialization, default value emission, SQLite-level DDL constraint enforcement (positive amount, currency GLOB, statement/due day, credit limit, 4-digit card number), NOT NULL constraint enforcement, foreign key actions (`SET NULL`, `RESTRICT`, `CASCADE`), SQLCipher encryption at rest, and user database isolation (38/38 unit/widget tests passing).
+- Phase 4 Slice 1 implemented (pure-Dart financial domain layer; zero Drift/Flutter imports, Schema Version 1 untouched):
+  - Extracted shared financial enums to `lib/domain/common/financial_enums.dart` and re-exported them from `lib/data/database/converters/converters.dart` without altering Drift code generation.
+  - Added typed domain exceptions in `lib/domain/transaction/transaction_exceptions.dart`.
+  - Built reproducible SIX Group ISO 4217 generator (`tool/generate_iso4217_registry.dart`) consuming List One (`list-one.xml`), List Two (`list-two.doc`), and List Three (`list-three.xml`), emitting verified full 64-char SHA-256 checksums in `lib/domain/transaction/iso4217_manifest.dart` and bundled offline data in `lib/domain/transaction/iso4217_registry_data.dart` (155 active, 88 historical, 64 excluded; all 10 List Two registered funds plus historic funds `CHC`/`ECV` and 27 legacy unsupported-exponent codes excluded fail-closed without defaulting to exponent 2; `BGN` retained historically with withdrawal `2026-01` and exponent 2).
+  - Implemented canonical registry-controlled `Currency` & `Iso4217Registry` (`lib/domain/transaction/currency.dart`), checked signed 64-bit `Money` with `BigInt` decimal formatting (`lib/domain/transaction/money.dart`), and timezone-safe `TransactionDate` years 1–9999 with UTC-midnight serialization (`lib/domain/transaction/transaction_date.dart`).
+  - Added immutable domain models `Category` (`lib/domain/category/category.dart`), `PaymentMethod` (`lib/domain/payment_method/payment_method.dart`, no balance field), and `Transaction` (`lib/domain/transaction/transaction.dart`, privacy-safe `toString`).
+  - Implemented `TransactionValidator` with `TransactionValidationOperation` (`create`, `update`) and `TransactionValidationContext` identity/lifecycle validation (`lib/domain/transaction/transaction_validation.dart`), enforcing strict ADR-008 credit-card-only `TRANSFER` rules, archived/soft-deleted historical reference retention on unchanged updates, and active-vs-historical currency lifecycle.
+  - Implemented `TransactionQueryFilter` with typed keyset cursors (`TransactionDateCursor`, `TransactionAmountCursor`), single-currency preconditions for amount sorting/ranges, dual-endpoint payment-method matching, automatic cursor reset in `copyWith`, and pure-domain matching/ordering helpers (`lib/domain/transaction/transaction_query.dart`).
+  - Amended ADR-009 in `docs/decisions.md`.
+  - Added 47 new domain unit tests under `test/domain/transaction/`; full suite passing (85/85 tests).
 
 ## In progress
-- Phase 3 completion checkpoint.
+- Phase 4 Slice 1 review checkpoint before starting Slice 2 (Data Layer & Repository Implementation).
 
 ## Next (Phase 4 — Transactions)
-1. Define Transaction domain entities, value objects (`Money`, `Currency`), and validation rules.
-2. Implement transaction repository interface and Drift repository implementation.
-3. Centralize transaction mutation use cases (`CreateTransactionUseCase`, `UpdateTransactionUseCase`, `DeleteTransactionUseCase` with attachment soft-delete cascading).
-4. Implement transaction queries (filtering, search, pagination).
-5. Build presentation layer for transaction creation, editing, and list display.
+1. Implement transaction, category, and payment-method repository interfaces and Drift implementations (including optimistic locking and atomic soft-delete with attachment tombstones and version increments).
+2. Centralize transaction mutation use cases (`CreateTransactionUseCase`, `UpdateTransactionUseCase`, `DeleteTransactionUseCase`).
+3. Wire Riverpod providers scoped to `requiredUserScopeProvider`.
+4. Build presentation layer for transaction creation, editing, filtering, and list display.
 
 ## Known issues
 - Local `android/app/google-services.json` is required and ignored by Git; it must
