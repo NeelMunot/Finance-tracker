@@ -175,3 +175,60 @@ class InvalidQueryFilterException implements Exception {
   @override
   String toString() => 'InvalidQueryFilterException: $message';
 }
+
+/// Thrown when an expected active (non-deleted) transaction cannot be found.
+class TransactionNotFoundException implements Exception {
+  const TransactionNotFoundException(this.transactionId);
+
+  final String transactionId;
+
+  String get message => 'Active transaction "$transactionId" was not found.';
+
+  @override
+  String toString() => 'TransactionNotFoundException: $message';
+}
+
+/// Thrown when an expected non-deleted category cannot be found.
+class CategoryNotFoundException implements Exception {
+  const CategoryNotFoundException(this.categoryId);
+
+  final String categoryId;
+
+  String get message => 'Non-deleted category "$categoryId" was not found.';
+
+  @override
+  String toString() => 'CategoryNotFoundException: $message';
+}
+
+/// Thrown when an expected non-deleted payment method cannot be found.
+class PaymentMethodNotFoundException implements Exception {
+  const PaymentMethodNotFoundException(this.paymentMethodId);
+
+  final String paymentMethodId;
+
+  String get message =>
+      'Non-deleted payment method "$paymentMethodId" was not found.';
+
+  @override
+  String toString() => 'PaymentMethodNotFoundException: $message';
+}
+
+/// Thrown when an optimistic-concurrency mutation encounters a version mismatch.
+class StaleMutationException implements Exception {
+  const StaleMutationException({
+    required this.entityId,
+    required this.expectedVersion,
+    this.actualVersion,
+    this.entityType = 'Transaction',
+  });
+
+  final String entityType;
+  final String entityId;
+  final int expectedVersion;
+  final int? actualVersion;
+
+  @override
+  String toString() =>
+      'StaleMutationException: Stale mutation on $entityType "$entityId" '
+      '(expected version $expectedVersion, actual version ${actualVersion ?? 'unknown'}).';
+}

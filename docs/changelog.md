@@ -1,6 +1,17 @@
 # Development Changelog
 
 ## 2026-12-31
+- Implemented Phase 4 Slice 2 (Data Layer & Repository Implementation):
+  - Added pure-domain repository interfaces: `CategoryRepository` (`lib/domain/category/category_repository.dart`), `PaymentMethodRepository` (`lib/domain/payment_method/payment_method_repository.dart`), and `TransactionRepository` (`lib/domain/transaction/transaction_repository.dart`), including `getByIdIncludeInactiveAndDeleted(String id)` for historical validation.
+  - Added `TransactionNotFoundException`, `CategoryNotFoundException`, `PaymentMethodNotFoundException`, and `StaleMutationException` in `lib/domain/transaction/transaction_exceptions.dart`.
+  - Implemented bidirectional mappers (`CategoryMapper`, `PaymentMethodMapper`, `TransactionMapper`) in `lib/data/mappers/`, preserving nullable fields, enum converters, UTC-midnight `TransactionDate`, UTC audit timestamps, and historical withdrawn currencies via `Currency.fromStoredCode`.
+  - Implemented `DriftCategoryRepository`, `DriftPaymentMethodRepository`, and `DriftTransactionRepository` in `lib/data/repositories/`:
+    - Optimistic concurrency (`WHERE id = ? AND version = ? AND deleted_at IS NULL`) with atomic SQL `version = version + 1`, immutable `id`/`createdAt`, refreshed `updatedAt`, and `syncStatus = 'pending'`.
+    - Atomic `softDeleteWithAttachments` tombstoning parent `Transactions` row and active child `Attachments` rows in one Drift transaction with atomic version increments and full rollback on failure.
+    - Complete `TransactionQueryFilter` execution (half-open date range, `types`, `categoryIds`, dual-endpoint `paymentMethodIds`, escaped case-insensitive `merchantQuery`, `sources`, `isCreditCardBillPayment`, `currency`, amount bounds, soft-delete exclusion) and all four keyset cursor sort orders with `id` tie-breaker.
+  - Exported new contracts in `lib/domain/domain.dart` and mappers/repositories in `lib/data/data.dart`. Schema Version 1 and `pubspec.yaml` unchanged.
+  - Added 23 mapper/SQLCipher repository tests under `test/data/` and 1 Android SQLCipher repository integration test (`integration_test/transaction_repository_android_test.dart`).
+  - Verification passing: `flutter test` 108/108; Android 16 (API 36) `encrypted_database_android_test.dart` 7/7 and `transaction_repository_android_test.dart` 1/1.
 - Implemented Phase 4 Slice 1 (Domain Model, Value Objects, and Financial Validation):
   - Extracted shared financial enums to `lib/domain/common/financial_enums.dart` and re-exported them from `lib/data/database/converters/converters.dart` (no Drift schema or generated-file changes).
   - Added typed domain exceptions in `lib/domain/transaction/transaction_exceptions.dart`.

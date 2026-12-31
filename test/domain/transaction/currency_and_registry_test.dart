@@ -223,57 +223,60 @@ void main() {
       },
     );
 
-    test('verifies audited historical minor-unit exponents for 0, 2, and 3', () {
-      for (final code in [
-        'ADP',
-        'AON',
-        'BEF',
-        'BYR',
-        'ECS',
-        'ESP',
-        'GEK',
-        'GRD',
-        'ITL',
-        'LUF',
-        'MGF',
-        'PTE',
-        'ROL',
-        'TJR',
-        'TPE',
-        'TRL',
-      ]) {
-        final currency = Currency.fromStoredCode(code);
-        expect(currency.isHistorical, isTrue);
-        expect(
-          currency.minorUnitExponent,
-          0,
-          reason: '$code should have minor-unit exponent 0',
-        );
-      }
+    test(
+      'verifies audited historical minor-unit exponents for 0, 2, and 3',
+      () {
+        for (final code in [
+          'ADP',
+          'AON',
+          'BEF',
+          'BYR',
+          'ECS',
+          'ESP',
+          'GEK',
+          'GRD',
+          'ITL',
+          'LUF',
+          'MGF',
+          'PTE',
+          'ROL',
+          'TJR',
+          'TPE',
+          'TRL',
+        ]) {
+          final currency = Currency.fromStoredCode(code);
+          expect(currency.isHistorical, isTrue);
+          expect(
+            currency.minorUnitExponent,
+            0,
+            reason: '$code should have minor-unit exponent 0',
+          );
+        }
 
-      final ydd = Currency.fromStoredCode('YDD');
-      expect(ydd.isHistorical, isTrue);
-      expect(ydd.minorUnitExponent, 3);
+        final ydd = Currency.fromStoredCode('YDD');
+        expect(ydd.isHistorical, isTrue);
+        expect(ydd.minorUnitExponent, 3);
 
-      for (final code in [
-        'BGN',
-        'HRK',
-        'ANG',
-        'ZWL',
-        'DEM',
-        'FRF',
-        'RUR',
-        'YUM',
-      ]) {
-        final currency = Currency.fromStoredCode(code);
-        expect(currency.isHistorical, isTrue);
-        expect(
-          currency.minorUnitExponent,
-          2,
-          reason: '$code should have minor-unit exponent 2',
-        );
-      }
-    });
+        for (final code in [
+          'BGN',
+          'HRK',
+          'ANG',
+          'ZWL',
+          'DEM',
+          'FRF',
+          'RUR',
+          'YUM',
+        ]) {
+          final currency = Currency.fromStoredCode(code);
+          expect(currency.isHistorical, isTrue);
+          expect(
+            currency.minorUnitExponent,
+            2,
+            reason: '$code should have minor-unit exponent 2',
+          );
+        }
+      },
+    );
 
     test('rejects BGN for active lookup but retains historical definition for reading', () {
       expect(Iso4217Registry.isActiveCode('BGN'), isFalse);

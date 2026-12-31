@@ -3,7 +3,7 @@
 Last updated: 2026-12-31
 
 ## Current phase
-Phase 4 — Transactions: Slice 1 (Domain Model, Value Objects, and Financial Validation) implemented and awaiting review before proceeding to Slice 2.
+Phase 4 — Transactions: Slice 2 (Data Layer & Repository Implementation) implemented and verified. Awaiting review before proceeding to Slice 3 (Application Layer / Use Cases).
 
 ## Completed
 - Product architecture baseline documented.
@@ -56,15 +56,22 @@ Phase 4 — Transactions: Slice 1 (Domain Model, Value Objects, and Financial Va
   - Implemented `TransactionQueryFilter` with typed keyset cursors (`TransactionDateCursor`, `TransactionAmountCursor`), single-currency preconditions for amount sorting/ranges, dual-endpoint payment-method matching, automatic cursor reset in `copyWith`, and pure-domain matching/ordering helpers (`lib/domain/transaction/transaction_query.dart`).
   - Amended ADR-009 in `docs/decisions.md`.
   - Added 47 new domain unit tests under `test/domain/transaction/`; full suite passing (85/85 tests).
+- Phase 4 Slice 2 implemented (Data Layer & Repository Implementation; Schema Version 1 untouched, zero Drift/Flutter imports in `lib/domain/`):
+  - Added pure-domain repository contracts: `CategoryRepository` (`lib/domain/category/category_repository.dart`), `PaymentMethodRepository` (`lib/domain/payment_method/payment_method_repository.dart`), and `TransactionRepository` (`lib/domain/transaction/transaction_repository.dart`), including `getByIdIncludeInactiveAndDeleted(String id)` for historical validation.
+  - Added persistence and optimistic-concurrency exceptions (`TransactionNotFoundException`, `CategoryNotFoundException`, `PaymentMethodNotFoundException`, `StaleMutationException`) to `lib/domain/transaction/transaction_exceptions.dart`.
+  - Implemented bidirectional mappers (`CategoryMapper`, `PaymentMethodMapper`, `TransactionMapper`) under `lib/data/mappers/`, preserving enum converters, UTC-midnight `TransactionDate`, UTC audit timestamps, nullable references, and historical currency readability via `Currency.fromStoredCode`.
+  - Implemented `DriftCategoryRepository`, `DriftPaymentMethodRepository`, and `DriftTransactionRepository` under `lib/data/repositories/` with optimistic concurrency (`WHERE id = ? AND version = ? AND deleted_at IS NULL`, atomic SQL `version = version + 1`, immutable `id`/`createdAt`, `syncStatus = 'pending'`), atomic `softDeleteWithAttachments` (parent + active `Attachments` tombstoned and version-incremented in one Drift transaction with full rollback on failure), all `TransactionQueryFilter` predicates (including escaped case-insensitive `merchant` search and dual-endpoint `paymentMethodIds`), soft-delete exclusion, and all four keyset cursor sort orders.
+  - Exported new contracts from `lib/domain/domain.dart` and mappers/repositories from `lib/data/data.dart`.
+  - Added 23 new unit/SQLCipher repository & mapper tests (`test/data/mappers/entity_mappers_test.dart`, `test/data/repositories/drift_category_and_payment_method_repository_test.dart`, `test/data/repositories/drift_transaction_repository_test.dart`) and Android runtime SQLCipher test (`integration_test/transaction_repository_android_test.dart`).
+  - Verification passing: `flutter test` 108/108, Android 16 (API 36) `encrypted_database_android_test.dart` 7/7, `transaction_repository_android_test.dart` 1/1.
 
 ## In progress
-- Phase 4 Slice 1 review checkpoint before starting Slice 2 (Data Layer & Repository Implementation).
+- Phase 4 Slice 2 review checkpoint before starting Slice 3 (Application Layer / Use Cases).
 
 ## Next (Phase 4 — Transactions)
-1. Implement transaction, category, and payment-method repository interfaces and Drift implementations (including optimistic locking and atomic soft-delete with attachment tombstones and version increments).
-2. Centralize transaction mutation use cases (`CreateTransactionUseCase`, `UpdateTransactionUseCase`, `DeleteTransactionUseCase`).
-3. Wire Riverpod providers scoped to `requiredUserScopeProvider`.
-4. Build presentation layer for transaction creation, editing, filtering, and list display.
+1. Centralize transaction mutation use cases (`CreateTransactionUseCase`, `UpdateTransactionUseCase`, `DeleteTransactionUseCase`) and read/query use cases.
+2. Wire Riverpod providers scoped to `requiredUserScopeProvider`.
+3. Build presentation layer for transaction creation, editing, filtering, and list display.
 
 ## Known issues
 - Local `android/app/google-services.json` is required and ignored by Git; it must
